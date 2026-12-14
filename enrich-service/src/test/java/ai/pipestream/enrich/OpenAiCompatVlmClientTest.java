@@ -65,6 +65,20 @@ class OpenAiCompatVlmClientTest {
   }
 
   @Test
+  void finishReasonRepetition_isTypedAsRepetition() throws Exception {
+    try (FakeVlmServer vlm = new FakeVlmServer()) {
+      vlm.responder = body -> "a chart a chart a chart";
+      vlm.finishReason = body -> "repetition";
+      VlmReply reply = client(vlm).complete("m", "describe", null, 200, Duration.ofSeconds(5));
+
+      assertThat(reply.content()).isEqualTo("a chart a chart a chart");
+      assertThat(reply.finishReason()).contains("repetition");
+      assertThat(reply.stopReason()).isEqualTo(VlmStopReason.VLM_STOP_REASON_REPETITION);
+      assertThat(reply.truncated()).as("only the token limit marks a reply truncated").isFalse();
+    }
+  }
+
+  @Test
   void finishReason_missingNullOrNotAReason_isNotReported() throws Exception {
     try (FakeVlmServer vlm = new FakeVlmServer()) {
       OpenAiCompatVlmClient client = client(vlm);
