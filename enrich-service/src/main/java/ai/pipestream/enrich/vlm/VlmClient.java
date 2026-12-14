@@ -124,6 +124,8 @@ public interface VlmClient {
         case "stop", "end_of_sequence" -> VlmStopReason.VLM_STOP_REASON_END_OF_SEQUENCE;
         case "stop_sequence" -> VlmStopReason.VLM_STOP_REASON_STOP_SEQUENCE;
         case "content_filter" -> VlmStopReason.VLM_STOP_REASON_CONTENT_FILTERED;
+        // vLLM's repetition detection ended the answer (docling #5621).
+        case "repetition" -> VlmStopReason.VLM_STOP_REASON_REPETITION;
         default -> VlmStopReason.VLM_STOP_REASON_UNSPECIFIED;
       };
     }
