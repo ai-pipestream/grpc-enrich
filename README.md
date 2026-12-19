@@ -111,7 +111,8 @@ names its own reachable endpoint still works.
   Events: `EnrichStarted` (counts selected), one `ItemAnnotation` or
   `ItemSkipped` per item as that VLM call returns, `EnrichComplete` trailer.
   Chart extraction lands as typed `TableData` cells, never CSV-only. A failed
-  VLM call is an `ItemSkipped` (`SKIP_REASON_VLM_ERROR`), never an RPC error.
+  VLM call is an `ItemSkipped` (`SKIP_REASON_VLM_ERROR`, or
+  `SKIP_REASON_VLM_TIMEOUT` when it ran out of time), never an RPC error.
   Every `ItemAnnotation` carries its `generation` (the model, the endpoint's
   `finish_reason` verbatim, and that reason classified as `stop_reason`).
   `model` (and `generation.model`) is the model the endpoint names in its
@@ -288,8 +289,10 @@ itself failed on (a fault here, not in the endpoint) is an `ItemSkipped` with
 `SKIP_REASON_INTERNAL_ERROR`, counted in `EnrichComplete.failed`. The per-call timeout
 bounds the whole call, every attempt and every wait between them included: a
 retry that could not start before it passes is not made. A reply larger than
-4 MiB, or a call that does not finish within the per-call timeout, is a skip
-too. So is a reply with no text in it (`"content": ""`, or only the sentinels
+4 MiB is a skip too. A call that does not finish within the per-call timeout is
+its own reason, `SKIP_REASON_VLM_TIMEOUT`, and its detail names the limit: the
+item was cut short, so a caller should treat the enrichment as failed. Also a
+skip is a reply with no text in it (`"content": ""`, or only the sentinels
 post-processing strips): it is `SKIP_REASON_VLM_ERROR` with
 `model returned no text`, never an annotation with empty text, and with
 `return_document` it never replaces the item's own text. Every skip carries an explicit reason, and description

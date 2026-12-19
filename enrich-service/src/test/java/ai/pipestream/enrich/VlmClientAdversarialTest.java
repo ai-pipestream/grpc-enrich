@@ -366,7 +366,8 @@ class VlmClientAdversarialTest {
       OpenAiCompatVlmClient client = new OpenAiCompatVlmClient(vlm.url(), Duration.ofMillis(1));
       long start = System.nanoTime();
       assertThatThrownBy(() -> client.complete("m", "p", null, 10, Duration.ofMillis(500)))
-          .isInstanceOf(VlmException.class);
+          .isInstanceOfSatisfying(VlmException.class,
+              failure -> assertThat(failure.timedOut()).isTrue());
       assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(4));
       assertThat(vlm.calls.get()).as("a timeout is not retried").isEqualTo(1);
     }

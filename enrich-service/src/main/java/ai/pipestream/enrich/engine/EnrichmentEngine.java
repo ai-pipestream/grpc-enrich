@@ -35,6 +35,7 @@ import ai.pipestream.enrich.vlm.VlmClient.VlmRequest;
 import ai.pipestream.enrich.vlm.PublicAddress;
 import ai.pipestream.enrich.vlm.VlmEndpoint;
 import io.grpc.Status;
+import java.math.BigDecimal;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.http.HttpRequest;
@@ -416,7 +417,7 @@ public final class EnrichmentEngine {
       caller.accept(event);
     };
     Selection selection = ItemSelector.select(document, crops,
-        FormulaPrompts.resolve(options, endpoints.servedModel()));
+        FormulaPrompts.resolve(options, endpoints));
     emit.accept(event(EnrichStarted.newBuilder()
         .setPictureDescriptions((int) selection.count(Kind.DESCRIPTION))
         .setChartExtractions((int) selection.count(Kind.CHART))
@@ -479,7 +480,8 @@ public final class EnrichmentEngine {
   private void observe(EnrichDocumentResponse event) {
     metrics.record(event);
     if (event.hasSkipped()
-        && event.getSkipped().getReason() == SkipReason.SKIP_REASON_VLM_ERROR
+        && (event.getSkipped().getReason() == SkipReason.SKIP_REASON_VLM_ERROR
+            || event.getSkipped().getReason() == SkipReason.SKIP_REASON_VLM_TIMEOUT)
         && metrics.firstSighting(event.getSkipped().getDetail())) {
       LOG.log(System.Logger.Level.WARNING, "VLM call failed for "
           + event.getSkipped().getSelfRef() + ": " + event.getSkipped().getDetail()
@@ -662,6 +664,11 @@ public final class EnrichmentEngine {
    * a self_ref still each get their own annotation. */
   private record EnrichedItem(WorkItem item, ItemAnnotation annotation) {}
 
+  /** A timeout for a message: "300 s", "0.3 s". */
+  private static String seconds(Duration timeout) {
+    return BigDecimal.valueOf(timeout.toMillis(), 3).stripTrailingZeros().toPlainString() + " s";
+  }
+
   private static void runItem(
       Call call,
       Duration timeout,
@@ -734,8 +741,16 @@ public final class EnrichmentEngine {
       emit.accept(EnrichDocumentResponse.newBuilder().setAnnotation(built).build());
     } catch (VlmException vlm) {
       skipped.incrementAndGet();
-      emit.accept(skippedEvent(item, SkipReason.SKIP_REASON_VLM_ERROR,
-          call.callerChosen() ? vlm.safeMessage() : vlm.getMessage()));
+      String detail = call.callerChosen() ? vlm.safeMessage() : vlm.getMessage();
+      if (vlm.timedOut()) {
+        // Work cut short, not an answer: typed apart from the other failures
+        // so a caller can refuse to pass it off as a finished enrichment.
+        emit.accept(skippedEvent(item, SkipReason.SKIP_REASON_VLM_TIMEOUT,
+            detail + "; the per-call timeout was " + seconds(timeout)
+                + " (the request's timeout_seconds, at most ENRICH_VLM_TIMEOUT_SECONDS)"));
+        return;
+      }
+      emit.accept(skippedEvent(item, SkipReason.SKIP_REASON_VLM_ERROR, detail));
     } catch (RuntimeException unexpected) {
       unexpected(call, unexpected, emit, failed);
     }

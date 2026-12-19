@@ -331,8 +331,10 @@ class ResourceLimitsTest {
                 .build()));
 
         assertThat(result.skips()).singleElement()
-            .satisfies(skip -> assertThat(skip.getReason())
-                .isEqualTo(SkipReason.SKIP_REASON_VLM_ERROR));
+            .satisfies(skip -> {
+              assertThat(skip.getReason()).isEqualTo(SkipReason.SKIP_REASON_VLM_TIMEOUT);
+              assertThat(skip.getDetail()).contains("the per-call timeout was 0.3 s");
+            });
       } finally {
         never.countDown();
       }

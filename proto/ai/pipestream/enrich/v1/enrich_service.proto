@@ -453,8 +453,8 @@ enum ChartOutput {
 message EnrichComplete {
   // Annotations emitted (one per chart output for a multi-output chart).
   uint32 succeeded = 1;
-  // Skips emitted (no image, below threshold, VLM error, or a reply cut at
-  // the token limit; one per chart output that failed).
+  // Skips emitted (no image, below threshold, VLM error, VLM timeout, or a
+  // reply cut at the token limit; one per chart output that failed).
   uint32 skipped = 2;
   // Items that failed unexpectedly outside the VLM call. Normally zero; a
   // per-item failure that is not a clean skip lands here rather than failing
@@ -485,9 +485,10 @@ enum SkipReason {
   SKIP_REASON_UNFETCHABLE_URI = 2;
   // The picture's area is below EnrichOptions.picture_description_area_threshold.
   SKIP_REASON_BELOW_AREA_THRESHOLD = 3;
-  // The VLM call failed: endpoint unreachable, non-200 response, timeout, an
+  // The VLM call failed: endpoint unreachable, non-200 response, an
   // unparseable reply, or a reply with no text in it (an annotation is never
-  // emitted with empty text, and item text is never replaced by nothing).
+  // emitted with empty text, and item text is never replaced by nothing). A
+  // call that ran out of time is SKIP_REASON_VLM_TIMEOUT.
   SKIP_REASON_VLM_ERROR = 4;
   // The server's endpoint policy refuses the endpoint the request named for
   // this item: per-request endpoints are not allowed, or, with
@@ -506,6 +507,12 @@ enum SkipReason {
   // counted in EnrichComplete.failed, not skipped; the server log has the
   // stack trace.
   SKIP_REASON_INTERNAL_ERROR = 7;
+  // The VLM call timed out: the endpoint did not finish answering within the
+  // per-call timeout (EnrichOptions.timeout_seconds, at most the server's
+  // ENRICH_VLM_TIMEOUT_SECONDS), or did not accept a connection in time. The
+  // item is not enriched. This is work cut short, not an answer, so a caller
+  // should treat the enrichment as failed; detail names the limit.
+  SKIP_REASON_VLM_TIMEOUT = 8;
 }
 
 // Picture-description model families served by the remote endpoint. UNSPECIFIED plus picture_description_preset_raw addresses

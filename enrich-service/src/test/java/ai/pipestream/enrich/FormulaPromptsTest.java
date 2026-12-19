@@ -2,6 +2,7 @@ package ai.pipestream.enrich;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ai.pipestream.enrich.engine.EndpointPolicy;
 import ai.pipestream.enrich.engine.FormulaPrompts;
 import ai.pipestream.enrich.engine.FormulaReply;
 import ai.pipestream.enrich.v1.CodeFormulaPreset;
@@ -46,6 +47,19 @@ class FormulaPromptsTest {
         .build();
     assertThat(FormulaPrompts.resolve(rawVlm, "").getFormulaPrompt())
         .isEqualTo(FormulaPrompt.FORMULA_PROMPT_LATEX_WITH_TEXT_HINT);
+  }
+
+  @Test
+  void aRequestNamingTheOperatorEndpointIsJudgedByTheServedModel() {
+    EndpointPolicy policy = new EndpointPolicy("http://vlm-server:8080", "", false,
+        java.util.Set.of(), "Qwen2.5-VL-7B-Instruct");
+    // gRParse names the endpoint on every call, the operator's own included.
+    EnrichOptions same = DEFAULTS.toBuilder().setVlmEndpoint("http://vlm-server:8080").build();
+    EnrichOptions resolved = FormulaPrompts.resolve(same, policy);
+    assertThat(resolved.getFormulaPrompt()).isEqualTo(FormulaPrompt.FORMULA_PROMPT_LATEX_WITH_TEXT_HINT);
+    assertThat(resolved.getVlmEndpoint()).isEqualTo("http://vlm-server:8080");
+    EnrichOptions other = DEFAULTS.toBuilder().setVlmEndpoint("http://other:8080").build();
+    assertThat(FormulaPrompts.resolve(other, policy)).isEqualTo(other);
   }
 
   @Test

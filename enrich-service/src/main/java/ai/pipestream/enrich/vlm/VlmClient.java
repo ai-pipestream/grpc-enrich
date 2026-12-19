@@ -3,6 +3,7 @@ package ai.pipestream.enrich.vlm;
 import ai.pipestream.document.v1.VlmStopReason;
 import com.google.protobuf.ByteString;
 import java.net.InetAddress;
+import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
@@ -192,6 +193,12 @@ public interface VlmClient {
       super(endpointText == null || endpointText.isEmpty()
           ? safeMessage : safeMessage + ": " + endpointText, cause);
       this.safeMessage = safeMessage;
+    }
+
+    /** Whether the call ran out of time: the endpoint did not finish answering
+     * within the per-call timeout, or did not accept a connection in time. */
+    public boolean timedOut() {
+      return getCause() instanceof HttpTimeoutException;
     }
 
     /** The message without anything the endpoint sent. */
