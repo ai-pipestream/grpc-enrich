@@ -416,7 +416,7 @@ public final class EnrichmentEngine {
       caller.accept(event);
     };
     Selection selection = ItemSelector.select(document, crops,
-        FormulaPrompts.resolve(options, endpoints.servedModel()));
+        FormulaPrompts.resolve(options, endpoints));
     emit.accept(event(EnrichStarted.newBuilder()
         .setPictureDescriptions((int) selection.count(Kind.DESCRIPTION))
         .setChartExtractions((int) selection.count(Kind.CHART))

@@ -1,5 +1,6 @@
 package ai.pipestream.enrich.engine;
 
+import ai.pipestream.enrich.vlm.VlmEndpoint;
 import ai.pipestream.enrich.v1.EnrichOptions;
 import ai.pipestream.enrich.v1.FormulaPrompt;
 import java.util.List;
@@ -49,6 +50,24 @@ public final class FormulaPrompts {
       return options;
     }
     return options.toBuilder().setFormulaPrompt(FormulaPrompt.FORMULA_PROMPT_LATEX_WITH_TEXT_HINT).build();
+  }
+
+  /**
+   * {@link #resolve(EnrichOptions, String)} for a server with {@code endpoints}: a request that
+   * names the operator's own endpoint is the same as one that names none, so the model the
+   * operator says it serves decides.
+   */
+  public static EnrichOptions resolve(EnrichOptions options, EndpointPolicy endpoints) {
+    String origin = VlmEndpoint.origin(options.getVlmEndpoint());
+    boolean operatorsOwn = !origin.isEmpty()
+        && origin.equals(VlmEndpoint.origin(endpoints.defaultEndpoint()));
+    if (!operatorsOwn || endpoints.servedModel().isEmpty()) {
+      return resolve(options, endpoints.servedModel());
+    }
+    FormulaPrompt prompt =
+        resolve(options.toBuilder().clearVlmEndpoint().build(), endpoints.servedModel())
+            .getFormulaPrompt();
+    return options.toBuilder().setFormulaPrompt(prompt).build();
   }
 
   /** The prompt for one formula image whose text layer reads {@code text}. */
