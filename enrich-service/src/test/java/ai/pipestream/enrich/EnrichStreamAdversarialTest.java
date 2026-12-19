@@ -243,8 +243,12 @@ class EnrichStreamAdversarialTest {
       assertThat(result.completed()).isTrue();
       assertThat(skips(result).size()).isEqualTo(1);
       assertThat(skips(result).get(0).getReason())
-          .isEqualTo(ai.pipestream.enrich.v1.SkipReason.SKIP_REASON_VLM_ERROR);
+          .isEqualTo(ai.pipestream.enrich.v1.SkipReason.SKIP_REASON_VLM_TIMEOUT);
+      assertThat(skips(result).get(0).getDetail())
+          .as("the detail names the limit that ended the call")
+          .contains("the per-call timeout was 1 s", "ENRICH_VLM_TIMEOUT_SECONDS");
       assertThat(complete(result).getComplete().getSkipped()).isEqualTo(1);
+      assertThat(complete(result).getComplete().getSucceeded()).isZero();
       never.countDown();
     }
   }

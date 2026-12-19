@@ -155,8 +155,21 @@ class OpenAiCompatVlmClientTest {
       OpenAiCompatVlmClient client = client(vlm);
 
       assertThatThrownBy(() -> client.complete("m", "describe", null, 200, Duration.ofMillis(300)))
-          .isInstanceOf(VlmException.class);
+          .isInstanceOfSatisfying(VlmException.class,
+              failure -> assertThat(failure.timedOut()).isTrue());
       assertThat(vlm.requests.size()).as("a read timeout must not retry").isEqualTo(1);
+    }
+  }
+
+  @Test
+  void refusalIsNotATimeout() {
+    try (FakeVlmServer vlm = new FakeVlmServer()) {
+      vlm.status = 400;
+      OpenAiCompatVlmClient client = client(vlm);
+
+      assertThatThrownBy(() -> client.complete("m", "describe", null, 200, Duration.ofSeconds(5)))
+          .isInstanceOfSatisfying(VlmException.class,
+              failure -> assertThat(failure.timedOut()).isFalse());
     }
   }
 }
