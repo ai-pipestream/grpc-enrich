@@ -157,7 +157,7 @@ class PictureDescriptionApiTest {
 
       assertThat(result.error()).isNull();
       Map<String, Object> sent = body(vlm.recorded().get(0));
-      assertThat(sent).containsEntry("max_tokens", 4096.0).doesNotContainKeys("temperature");
+      assertThat(sent).containsEntry("max_tokens", 4096.0).containsEntry("temperature", 0.0);
       assertThat(sent.get("model")).isNotEqualTo("description-model");
       assertThat(vlm.recorded().get(0).prompt()).isNotEqualTo("ignored by charts");
     }

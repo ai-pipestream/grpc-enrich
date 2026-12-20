@@ -56,8 +56,8 @@ public final class ItemSelector {
    * per-item endpoint override, or null for the request's endpoint.
    * {@code image} is null for a text-only call; a crop stays raw bytes here
    * and is encoded only when its own call is made. {@code sampling} carries
-   * the temperature, top_p, and seed to send (the default instance sends
-   * none). */
+   * the temperature, top_p, and seed to send; code, formula and chart calls
+   * carry {@link #TRANSCRIBE}. */
   public record WorkItem(
       String selfRef,
       Kind kind,
@@ -75,7 +75,7 @@ public final class ItemSelector {
     WorkItem(String selfRef, Kind kind, String model, String prompt, VlmImage image,
         String text, long maxTokens, int pictureIndex, int textIndex) {
       this(selfRef, kind, model, prompt, image, text, maxTokens, pictureIndex, textIndex,
-          ChartOutput.CHART_OUTPUT_UNSPECIFIED, null, VlmGenerationParams.getDefaultInstance());
+          ChartOutput.CHART_OUTPUT_UNSPECIFIED, null, TRANSCRIBE);
     }
   }
 
@@ -100,6 +100,13 @@ public final class ItemSelector {
 
   /** Default picture-description area threshold (fraction of the page area). */
   static final double DEFAULT_AREA_THRESHOLD = 0.05;
+
+  /** Sampling for a call that copies what the image shows (code, a formula, a
+   * chart's values): the most likely token each time, as Docling sends. Left
+   * out, the endpoint samples with the model's own defaults, so the same
+   * formula reads differently on each run and can wander to its token cap. */
+  static final VlmGenerationParams TRANSCRIBE =
+      VlmGenerationParams.newBuilder().setTemperature(0.0).build();
 
   /** Generation caps: description 200, code/formula 2048. Chart gets 4096
    * because a wide table does not fit in the code/formula budget. */
@@ -264,7 +271,7 @@ public final class ItemSelector {
     if (!options.hasChartExtraction()) {
       work.add(new WorkItem(selfRef, Kind.CHART, chartModel(options), CHART_PROMPT, image,
           null, MAX_TOKENS_CHART, pictureIndex, -1, ChartOutput.CHART_OUTPUT_CSV, null,
-          VlmGenerationParams.getDefaultInstance()));
+          TRANSCRIBE));
       return;
     }
     ChartExtractionOptions chart = options.getChartExtraction();
@@ -274,7 +281,7 @@ public final class ItemSelector {
     for (ChartOutput output : enabledChartOutputs(chart)) {
       work.add(new WorkItem(selfRef, Kind.CHART, model, chartPrompt(output, natural), image,
           null, MAX_TOKENS_CHART, pictureIndex, -1, output, endpoint,
-          VlmGenerationParams.getDefaultInstance()));
+          TRANSCRIBE));
     }
   }
 

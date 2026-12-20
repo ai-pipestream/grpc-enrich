@@ -279,7 +279,8 @@ Generation budgets (`max_tokens`): description 200, code/formula 2048, chart
 `picture_description_params` (Docling `picture_description_api.params`, as
 typed fields) can name the description model and budget and add
 `temperature`, `top_p`, and `seed`; an unset field is not sent. They apply to
-picture descriptions only.
+picture descriptions only. Code, formula, and chart calls copy what the image
+shows, so they always send `temperature` 0.
 
 Transient VLM failures (HTTP 429/500/502/503/504 and connection drops) are
 retried up to 5 times with exponential backoff starting at 0.1s (or the
