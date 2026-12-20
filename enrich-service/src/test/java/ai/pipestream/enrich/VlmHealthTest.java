@@ -21,16 +21,19 @@ import io.grpc.health.v1.HealthGrpc;
 import io.grpc.inprocess.InProcessChannelBuilder;
 import io.grpc.inprocess.InProcessServerBuilder;
 import io.grpc.protobuf.services.HealthStatusManager;
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -105,10 +108,19 @@ class VlmHealthTest {
     }
   }
 
-  /** The URL of a VLM that is not there: a port nothing listens on. */
-  private static String deadUrl() {
-    try (FakeVlmServer gone = new FakeVlmServer()) {
-      return gone.url();
+  private final List<DeadEndpoint> deadEndpoints = new ArrayList<>();
+
+  /** The URL of a VLM that is not there, for as long as the test runs. */
+  private String deadUrl() throws IOException {
+    DeadEndpoint dead = new DeadEndpoint();
+    deadEndpoints.add(dead);
+    return dead.url();
+  }
+
+  @AfterEach
+  void releaseDeadEndpoints() throws IOException {
+    for (DeadEndpoint dead : deadEndpoints) {
+      dead.close();
     }
   }
 
