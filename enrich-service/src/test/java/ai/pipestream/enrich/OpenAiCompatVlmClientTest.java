@@ -134,17 +134,15 @@ class OpenAiCompatVlmClientTest {
 
   @Test
   void connectionRefused_retriesThenThrows() throws Exception {
-    int closedPort;
-    try (java.net.ServerSocket socket = new java.net.ServerSocket(0)) {
-      closedPort = socket.getLocalPort();
-    }
-    OpenAiCompatVlmClient client =
-        new OpenAiCompatVlmClient("http://127.0.0.1:" + closedPort, TINY_BACKOFF);
+    try (DeadEndpoint dead = new DeadEndpoint()) {
+      OpenAiCompatVlmClient client =
+          new OpenAiCompatVlmClient(dead.url(), TINY_BACKOFF);
 
-    VlmException failure = catchThrowableOfType(VlmException.class,
-        () -> client.complete("m", "describe", null, 200, Duration.ofSeconds(5)));
-    assertThat(failure.getMessage())
-        .as("after 5 retries the connection failure surfaces as a VlmException").contains("failed");
+      VlmException failure = catchThrowableOfType(VlmException.class,
+          () -> client.complete("m", "describe", null, 200, Duration.ofSeconds(5)));
+      assertThat(failure.getMessage())
+          .as("after 5 retries the connection failure surfaces as a VlmException").contains("failed");
+    }
   }
 
   @Test

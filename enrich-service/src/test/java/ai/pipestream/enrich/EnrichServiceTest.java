@@ -407,24 +407,22 @@ class EnrichServiceTest {
 
   @Test
   void vlmEndpointDown_itemSkippedRpcOk() throws Exception {
-    int closedPort;
-    try (java.net.ServerSocket socket = new java.net.ServerSocket(0)) {
-      closedPort = socket.getLocalPort();
-    }
-    EnrichServiceGrpc.EnrichServiceStub stub = startService("http://127.0.0.1:" + closedPort);
-    EnrichOptions options = EnrichOptions.newBuilder()
-        .setDoPictureDescription(true)
-        .setDocument(documentOnePictureOneParagraph())
-        .build();
-    Collected result = runRpc(stub, List.of(optionsRequest(options)));
+    try (DeadEndpoint dead = new DeadEndpoint()) {
+      EnrichServiceGrpc.EnrichServiceStub stub = startService(dead.url());
+      EnrichOptions options = EnrichOptions.newBuilder()
+          .setDoPictureDescription(true)
+          .setDocument(documentOnePictureOneParagraph())
+          .build();
+      Collected result = runRpc(stub, List.of(optionsRequest(options)));
 
-    assertThat(result.error()).as("a dead VLM endpoint must not fail the RPC").isNull();
-    assertThat(annotations(result)).isEmpty();
-    List<ItemSkipped> skips = skips(result);
-    assertThat(skips.size()).isEqualTo(1);
-    assertThat(skips.get(0).getReason()).isEqualTo(SkipReason.SKIP_REASON_VLM_ERROR);
-    assertThat(result.events().get(result.events().size() - 1).getComplete().getSkipped())
-        .isEqualTo(1);
+      assertThat(result.error()).as("a dead VLM endpoint must not fail the RPC").isNull();
+      assertThat(annotations(result)).isEmpty();
+      List<ItemSkipped> skips = skips(result);
+      assertThat(skips.size()).isEqualTo(1);
+      assertThat(skips.get(0).getReason()).isEqualTo(SkipReason.SKIP_REASON_VLM_ERROR);
+      assertThat(result.events().get(result.events().size() - 1).getComplete().getSkipped())
+          .isEqualTo(1);
+    }
   }
 
   @Test
