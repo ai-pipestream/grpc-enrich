@@ -701,7 +701,7 @@ public final class EnrichmentEngine {
                 + "-token output limit before finishing; the partial reply was not used"));
         return;
       }
-      String content = reply.content();
+      String content = CodeFormulaPostProcessor.beforeEndOfUtterance(reply.content());
       // The model that answered is the one the endpoint names in its reply,
       // never the name this service asked for: an endpoint serves what it
       // has loaded whatever it is called. Unknown stays empty.

@@ -18,6 +18,17 @@ class CodeFormulaPostProcessorTest {
   }
 
   @Test
+  void aCaptionLosesTheMarkerAndNothingElse() {
+    assertThat(CodeFormulaPostProcessor.beforeEndOfUtterance(" A <b>bar</b> chart.<end_of_utterance>"))
+        .isEqualTo(" A <b>bar</b> chart.");
+    assertThat(CodeFormulaPostProcessor.beforeEndOfUtterance("Two bars.<end_of_utterance\nUser:"))
+        .isEqualTo("Two bars.");
+    assertThat(CodeFormulaPostProcessor.beforeEndOfUtterance("Shows </code> in a page.\n"))
+        .isEqualTo("Shows </code> in a page.\n");
+    assertThat(CodeFormulaPostProcessor.beforeEndOfUtterance("<end_of_utterance>")).isEmpty();
+  }
+
+  @Test
   void stripsClosingTagsAndLocSentinel() {
     assertThat(CodeFormulaPostProcessor.clean("int x = 1;</code>")).isEqualTo("int x = 1;");
     assertThat(CodeFormulaPostProcessor.clean("<loc_0><loc_0><loc_500><loc_500>x^2</formula>"))

@@ -255,8 +255,9 @@ Bytes are held as they arrived and base64-encoded only for their own VLM
 call.
 `EnrichStarted.unmatched_images` counts the `ItemImage` crops whose
 `self_ref` names no picture, code or formula item; non-zero means the crop
-keys and the document disagree. Output is post-processed: truncate at
-`<end_of_utterance>`, strip `</code>` / `</formula>` / the `<loc_0>...`
+keys and the document disagree. Every reply is cut at `<end_of_utterance>`,
+descriptions and chart outputs included. Code and formula output is then
+post-processed: strip `</code>` / `</formula>` / the `<loc_0>...`
 sentinel, lstrip, and parse the leading `<_language_>` token into
 `CodeAnnotation.language` (exact-case match against the document schema's
 `CodeLanguageLabel` value strings, UNKNOWN fallback) and `language_raw`.
