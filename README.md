@@ -228,7 +228,7 @@ a `ChartCode` (Python). The prompts are the Granite Vision special tokens
 `natural_language_prompts` Docling's natural-language equivalents, verbatim.
 Post-processing follows Docling: the CSV is the body of the first fenced
 `csv` block when there is one (otherwise the reply with stray fences
-stripped); the summary is the reply verbatim; the code is the body of the
+stripped); the summary is the reply as it is; the code is the body of the
 first fenced `python` block. A reply that yields nothing usable (a blank
 summary, no python fence, unparseable CSV) skips that output only, as an
 `ItemSkipped` whose `chart_output` names it; the chart's other outputs still

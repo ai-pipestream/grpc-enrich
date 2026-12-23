@@ -800,7 +800,7 @@ public final class EnrichmentEngine {
 
   /** Post-processes one chart output's reply the way Docling's
    * granite_vision_charts handler does: csv into typed cells (from a fenced
-   * csv block when there is one), summary verbatim, code from the first
+   * csv block when there is one), summary as it is, code from the first
    * fenced python block. A reply that yields nothing usable is a
    * VlmException, so the output is skipped and the chart's other outputs
    * still land. */

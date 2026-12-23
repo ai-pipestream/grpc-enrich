@@ -29,6 +29,14 @@ class CodeFormulaPostProcessorTest {
   }
 
   @Test
+  void cutsAtTheFirstMarkerWhicheverFormItHas() {
+    assertThat(CodeFormulaPostProcessor.beforeEndOfUtterance(
+        "A red bar.<end_of_utterance\nUser: x<end_of_utterance>")).isEqualTo("A red bar.");
+    assertThat(CodeFormulaPostProcessor.clean("x^2<end_of_utterance <end_of_utterance>"))
+        .isEqualTo("x^2");
+  }
+
+  @Test
   void stripsClosingTagsAndLocSentinel() {
     assertThat(CodeFormulaPostProcessor.clean("int x = 1;</code>")).isEqualTo("int x = 1;");
     assertThat(CodeFormulaPostProcessor.clean("<loc_0><loc_0><loc_500><loc_500>x^2</formula>"))

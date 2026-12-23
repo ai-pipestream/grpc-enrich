@@ -379,8 +379,9 @@ message ChartTable {
   string csv = 3;
 }
 
-// A natural-language summary of a chart: the model's reply verbatim, the
-// way Docling stores chart2summary in the picture's meta.description.
+// A natural-language summary of a chart: the model's reply, up to
+// its end-of-utterance marker if it has one, the way Docling stores
+// chart2summary in the picture's meta.description.
 message ChartSummary {
   // The summary text.
   string text = 1;

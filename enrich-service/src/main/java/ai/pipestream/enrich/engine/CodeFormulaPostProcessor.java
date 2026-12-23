@@ -95,15 +95,12 @@ public final class CodeFormulaPostProcessor {
 
   private CodeFormulaPostProcessor() {}
 
-  /** The reply up to the end-of-utterance marker (with or without the closing
-   * angle bracket), which some endpoints leave in the text they return. The
+  /** The reply up to the first end-of-utterance marker (with or without the
+   * closing angle bracket), which some endpoints leave in the text they return. The
    * whole reply when there is no marker. Applies to every kind of output:
    * nothing after the marker is the model's answer. */
   public static String beforeEndOfUtterance(String raw) {
-    int idx = raw.indexOf("<end_of_utterance>");
-    if (idx == -1) {
-      idx = raw.indexOf("<end_of_utterance");
-    }
+    int idx = raw.indexOf("<end_of_utterance");
     return idx == -1 ? raw : raw.substring(0, idx);
   }
 
