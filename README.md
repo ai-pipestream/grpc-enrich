@@ -228,7 +228,7 @@ a `ChartCode` (Python). The prompts are the Granite Vision special tokens
 `natural_language_prompts` Docling's natural-language equivalents, verbatim.
 Post-processing follows Docling: the CSV is the body of the first fenced
 `csv` block when there is one (otherwise the reply with stray fences
-stripped); the summary is the reply verbatim; the code is the body of the
+stripped); the summary is the reply as it is; the code is the body of the
 first fenced `python` block. A reply that yields nothing usable (a blank
 summary, no python fence, unparseable CSV) skips that output only, as an
 `ItemSkipped` whose `chart_output` names it; the chart's other outputs still
@@ -255,8 +255,9 @@ Bytes are held as they arrived and base64-encoded only for their own VLM
 call.
 `EnrichStarted.unmatched_images` counts the `ItemImage` crops whose
 `self_ref` names no picture, code or formula item; non-zero means the crop
-keys and the document disagree. Output is post-processed: truncate at
-`<end_of_utterance>`, strip `</code>` / `</formula>` / the `<loc_0>...`
+keys and the document disagree. Every reply is cut at `<end_of_utterance>`,
+descriptions and chart outputs included. Code and formula output is then
+post-processed: strip `</code>` / `</formula>` / the `<loc_0>...`
 sentinel, lstrip, and parse the leading `<_language_>` token into
 `CodeAnnotation.language` (exact-case match against the document schema's
 `CodeLanguageLabel` value strings, UNKNOWN fallback) and `language_raw`.

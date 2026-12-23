@@ -95,18 +95,19 @@ public final class CodeFormulaPostProcessor {
 
   private CodeFormulaPostProcessor() {}
 
-  /** Cleans a raw response: truncate at the end-of-utterance marker (with or
-   * without the closing angle bracket), remove the closing-tag and location
-   * sentinels, then lstrip. */
+  /** The reply up to the first end-of-utterance marker (with or without the
+   * closing angle bracket), which some endpoints leave in the text they return. The
+   * whole reply when there is no marker. Applies to every kind of output:
+   * nothing after the marker is the model's answer. */
+  public static String beforeEndOfUtterance(String raw) {
+    int idx = raw.indexOf("<end_of_utterance");
+    return idx == -1 ? raw : raw.substring(0, idx);
+  }
+
+  /** Cleans a raw code or formula response: truncate at the end-of-utterance
+   * marker, remove the closing-tag and location sentinels, then lstrip. */
   public static String clean(String raw) {
-    String text = raw;
-    int idx = text.indexOf("<end_of_utterance>");
-    if (idx == -1) {
-      idx = text.indexOf("<end_of_utterance");
-    }
-    if (idx != -1) {
-      text = text.substring(0, idx);
-    }
+    String text = beforeEndOfUtterance(raw);
     for (String sentinel : SENTINELS) {
       text = text.replace(sentinel, "");
     }

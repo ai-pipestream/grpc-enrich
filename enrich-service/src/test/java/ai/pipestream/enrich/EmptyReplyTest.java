@@ -9,11 +9,14 @@ import ai.pipestream.document.v1.Document;
 import ai.pipestream.document.v1.FormulaItem;
 import ai.pipestream.document.v1.TextItemBase;
 import ai.pipestream.enrich.engine.EndpointPolicy;
+import ai.pipestream.enrich.v1.ChartExtractionOptions;
 import ai.pipestream.enrich.v1.EnrichComplete;
 import ai.pipestream.enrich.v1.EnrichOptions;
 import ai.pipestream.enrich.v1.ItemSkipped;
 import ai.pipestream.enrich.v1.SkipReason;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * A model that answers with no text has not enriched anything. An endpoint
@@ -191,6 +194,96 @@ class EmptyReplyTest {
           .isEqualTo("print( 'hi' )");
       assertThat(complete.getDocument().getTexts(1).getFormula().getBase().getText())
           .isEqualTo("x^2+y^2=z^2");
+    }
+  }
+
+  /** One chart picture, so all three chart outputs are asked for. */
+  private static Document chart() {
+    return Document.newBuilder()
+        .setName("chart")
+        .addPictures(InProcessEnrich.picture("#/pictures/0").toBuilder()
+            .setLabel(DocItemLabel.DOC_ITEM_LABEL_CHART))
+        .build();
+  }
+
+  private static EnrichOptions everyChartOutput() {
+    return EnrichOptions.newBuilder()
+        .setDoChartExtraction(true)
+        .setChartExtraction(ChartExtractionOptions.newBuilder()
+            .setCsv(true).setSummary(true).setCode(true))
+        .setReturnDocument(true)
+        .setDocument(chart())
+        .build();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"<end_of_utterance>", " \n<end_of_utterance>", "<end_of_utterance",
+      "<end_of_utterance>\nUser: and the next picture?"})
+  void descriptionThatIsOnlyTheEndMarker_isSkipped(String reply) throws Exception {
+    try (FakeVlmServer vlm = new FakeVlmServer();
+        InProcessEnrich enrich = InProcessEnrich.start(EndpointPolicy.defaultOnly(vlm.url()))) {
+      vlm.responder = body -> reply;
+      InProcessEnrich.Collected result = enrich.run(EnrichOptions.newBuilder()
+          .setDoPictureDescription(true)
+          .setReturnDocument(true)
+          .setDocument(InProcessEnrich.pictures(1))
+          .build());
+
+      assertThat(result.annotations()).isEmpty();
+      assertThat(result.skips()).singleElement().satisfies(EmptyReplyTest::assertNoTextSkip);
+      assertThat(result.complete().getSucceeded()).isZero();
+      assertThat(result.complete().getDocument().getPictures(0).getAnnotationsCount()).isZero();
+    }
+  }
+
+  @Test
+  void descriptionIsCutAtTheEndMarker() throws Exception {
+    try (FakeVlmServer vlm = new FakeVlmServer();
+        InProcessEnrich enrich = InProcessEnrich.start(EndpointPolicy.defaultOnly(vlm.url()))) {
+      vlm.responder = body -> "A red bar.<end_of_utterance>\nUser: next";
+      InProcessEnrich.Collected result = enrich.run(EnrichOptions.newBuilder()
+          .setDoPictureDescription(true)
+          .setReturnDocument(true)
+          .setDocument(InProcessEnrich.pictures(1))
+          .build());
+
+      assertThat(result.annotations()).singleElement().satisfies(annotation ->
+          assertThat(annotation.getDescription().getText()).isEqualTo("A red bar."));
+      assertThat(result.complete().getDocument().getPictures(0).getAnnotations(0)
+          .getDescription().getText()).isEqualTo("A red bar.");
+    }
+  }
+
+  @Test
+  void chartRepliesThatAreOnlyTheEndMarker_areSkipped() throws Exception {
+    try (FakeVlmServer vlm = new FakeVlmServer();
+        InProcessEnrich enrich = InProcessEnrich.start(EndpointPolicy.defaultOnly(vlm.url()))) {
+      vlm.responder = body -> "<end_of_utterance>";
+      InProcessEnrich.Collected result = enrich.run(everyChartOutput());
+
+      assertThat(result.annotations()).isEmpty();
+      assertThat(result.skips()).hasSize(3).allSatisfy(skip ->
+          assertThat(skip.getReason()).isEqualTo(SkipReason.SKIP_REASON_VLM_ERROR));
+      assertThat(result.complete().getSucceeded()).isZero();
+    }
+  }
+
+  @Test
+  void chartSummaryAndTableAreCutAtTheEndMarker() throws Exception {
+    try (FakeVlmServer vlm = new FakeVlmServer();
+        InProcessEnrich enrich = InProcessEnrich.start(EndpointPolicy.defaultOnly(vlm.url()))) {
+      // The table comes without a fence, so the marker sits in its last cell.
+      vlm.responder = body -> body.contains("<chart2summary>") || body.contains("Describe this chart")
+          ? "Sales by year.<end_of_utterance>" : "year,sales\n2023,10<end_of_utterance>";
+      InProcessEnrich.Collected result = enrich.run(everyChartOutput());
+
+      assertThat(result.annotations()).hasSize(2).anySatisfy(annotation ->
+          assertThat(annotation.getChartSummary().getText()).isEqualTo("Sales by year."))
+          .anySatisfy(annotation -> {
+            assertThat(annotation.getChartTable().getCsv()).isEqualTo("year,sales\n2023,10");
+            assertThat(annotation.getChartTable().getTable().getTableCells(3).getText())
+                .isEqualTo("10");
+          });
     }
   }
 }
